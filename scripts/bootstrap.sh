@@ -44,30 +44,34 @@ log "CI System  : ${CI_SYSTEM}"
 log "Version    : ${AGENT_VERSION}"
 log "Work Dir   : ${WORK_DIR}"
 
+DOCKER_LIST="/etc/apt/sources.list.d/docker.list"
+DOCKER_SOURCES="/etc/apt/sources.list.d/docker.sources"
+
+if [[ -f "${DOCKER_LIST}" && -f "${DOCKER_SOURCES}" ]] \
+    && grep -qF 'signed-by=/etc/apt/keyrings/docker.asc' "${DOCKER_LIST}" \
+    && grep -qF 'Signed-By: /usr/share/keyrings/docker-archive-keyring.gpg' "${DOCKER_SOURCES}"; then
+    backup="${DOCKER_LIST}.bootstrap-backup"
+    if [[ -e "${backup}" ]]; then
+        backup="${backup}.$(date +%s)"
+    fi
+    warn "Backing up the duplicate Docker APT source to ${backup}"
+    mv "${DOCKER_LIST}" "${backup}"
+fi
+
 log "Installing required system packages..."
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     ca-certificates \
-    curl \
     python3 \
     python3-venv
 
-if ! command -v docker >/dev/null 2>&1; then
-    warn "Docker not found; installing..."
-    curl -fsSL https://get.docker.com | sh
-else
-    log "Docker already installed."
-fi
-
 if ! command -v systemctl >/dev/null 2>&1; then
-    error "systemctl not found; cannot manage the Docker service."
+    error "systemctl not found; this host cannot manage system services."
 fi
-
-systemctl enable --now docker
 
 if [[ ! -x "${ANSIBLE_VENV}/bin/ansible-playbook" ]]; then
     log "Creating Ansible virtual environment..."
-    python3 -m venv "$ANSIBLE_VENV"
+    python3 -m venv "${ANSIBLE_VENV}"
 
     log "Installing Ansible..."
     "${ANSIBLE_VENV}/bin/python" -m pip install --upgrade pip
