@@ -4,10 +4,10 @@
 
 | Tool | Version | Install |
 |------|---------|---------|
-| Ansible | >= 2.15 | `pip install ansible-core==2.15.13` |
+| Ansible Core | 2.21.7 | Installed from `agents/requirements-dev.txt` |
 | Docker | >= 24.0 | [docs.docker.com](https://docs.docker.com/engine/install/) |
-| Python | >= 3.10 | [python.org](https://python.org) |
-| Molecule | >= 6.0 | `pip install molecule molecule-docker` |
+| Python | 3.12 | [python.org](https://python.org) |
+| Molecule | 26.12.0 | Installed from `agents/requirements-dev.txt` |
 
 ---
 
@@ -16,9 +16,18 @@
 ```bash
 git clone https://github.com/megha910825/ci-agnostic-build-agent-framework.git
 cd ci-agnostic-build-agent-framework
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+python3.12 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt -r agents/requirements-dev.txt
 ```
+
+When upgrading an existing virtual environment, remove the legacy standalone
+Docker driver before installing the maintained plugin:
+
+```bash
+pip uninstall -y molecule-docker
+pip install -r agents/requirements-dev.txt
+```
+
 ## 2.  Install Ansible Collections
 
 ```bash

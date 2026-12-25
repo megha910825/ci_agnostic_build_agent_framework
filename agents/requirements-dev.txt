@@ -1,12 +1,13 @@
-molecule==6.0.3            # test Ansible roles
-molecule-docker==2.1.0     # Molecule's Docker driver
-ansible-lint==6.22.2       # lint Ansible YAML
+ansible-core==2.21.7       # supported controller for current Molecule releases
+molecule==26.12.0          # test Ansible roles
+molecule-plugins[docker]==26.11.0  # maintained Molecule Docker driver
+ansible-lint==26.11.1      # lint Ansible YAML
 pytest==8.0.0              # run Python unit tests
 pytest-testinfra==10.1.1   # test infrastructure with Python
 
 
 # Code quality
-black==24.1.1
+black==26.12.0
 flake8==7.0.0
 PyYAML==6.0.1
 rich==13.7.0

@@ -70,16 +70,16 @@ graph TB
     Tests -->|validates| Images
 ```
 
-The three Ansible roles are deliberately separate. docker-install and agent-hardening are reusable on any Linux host  not just build agents. Each role has its own Molecule test suite so failures are isolated and easy to debug.
+The three Ansible roles are deliberately separate. docker-install and agent-hardening are reusable on any Linux host  not just build agents. Each role has its own Molecule test suite so failures are isolated and easy to debug. The pinned development requirements use the maintained `molecule-plugins[docker]` driver, which is compatible with current Ansible conditional handling.
 
 ## Quick start
-Prerequisites: Ansible >= 2.15, Docker >= 24.0, Python >= 3.10
+Prerequisites: Ansible Core 2.21.7, Molecule 26.12.0, Docker >= 24.0, Python 3.12
 ```bash
   # Clone and set up
 git clone https://github.com/megha910825/ci-agnostic-build-agent-framework.git
 cd ci-agnostic-build-agent-framework
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
+python3.12 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt -r agents/requirements-dev.txt
 ansible-galaxy collection install -r ansible/requirements.yml
 
   # Build the Docker agent images

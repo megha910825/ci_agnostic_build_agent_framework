@@ -29,15 +29,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.12'
 
       - name: Install Molecule + dependencies
-        run: |
-          pip install \
-            "ansible-core==2.15.13" \
-            "molecule==6.0.3" \
-            "molecule-docker==2.1.0" \
-            "ansible-lint==24.2.3"
+        run: pip install -r agents/requirements-dev.txt
 
       - name: Install Ansible collections
         run: |
