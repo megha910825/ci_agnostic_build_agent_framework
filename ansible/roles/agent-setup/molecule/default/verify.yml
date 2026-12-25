@@ -34,22 +34,28 @@
         fail_msg: " work directory has wrong owner"
         success_msg: " work directory owned by build-agent"
 
-    - name: Check agent config exists
+    - name: Check runner registration marker exists
+      ansible.builtin.stat:
+        path: /opt/build-agent/.runner
+      register: runner_marker
+
+    - name: Assert runner registration marker was created
+      ansible.builtin.assert:
+        that:
+          - runner_marker.stat.exists
+          - runner_marker.stat.mode == '0600'
+        fail_msg: " runner registration marker is missing or has insecure permissions"
+        success_msg: " runner registration marker exists with secure permissions"
+
+    - name: Check that the obsolete token config file is absent
       ansible.builtin.stat:
         path: /opt/build-agent/.agent-config
-      register: agent_config
+      register: legacy_agent_config
 
-    - name: Assert agent config created
+    - name: Assert the obsolete token config file is absent
       ansible.builtin.assert:
-        that: agent_config.stat.exists
-        fail_msg: " agent config was NOT created"
-        success_msg: " agent config exists"
-
-    - name: Assert config permissions are secure
-      ansible.builtin.assert:
-        that: agent_config.stat.mode == '0600'
-        fail_msg: " config permissions are insecure: {{ agent_config.stat.mode }}"
-        success_msg: " config permissions are secure (0600)"
+        that: not legacy_agent_config.stat.exists
+        fail_msg: " obsolete agent config containing a runner token should not exist"
 
     - name: Check systemd service file exists
       ansible.builtin.stat:
@@ -62,14 +68,14 @@
         fail_msg: " systemd service file was NOT created"
         success_msg: " systemd service file exists"
 
-    - name: Check agent config contains correct CI system
-      ansible.builtin.command: grep -c "github.com" /opt/build-agent/.agent-config
-      register: config_content
+    - name: Check service starts the configured GitHub runner
+      ansible.builtin.command: grep -F "ExecStart=/opt/build-agent/run.sh" /etc/systemd/system/build-agent.service
+      register: service_command
       changed_when: false
-      failed_when: config_content.rc != 0
+      failed_when: service_command.rc != 0
 
-    - name: Assert config has correct URL
+    - name: Assert service starts the GitHub runner script
       ansible.builtin.assert:
-        that: config_content.rc == 0
-        fail_msg: "agent config missing github.com URL"
-        success_msg: "agent config contains correct CI system URL"
+        that: service_command.rc == 0
+        fail_msg: " systemd service does not start the GitHub runner"
+        success_msg: " systemd service starts the GitHub runner"

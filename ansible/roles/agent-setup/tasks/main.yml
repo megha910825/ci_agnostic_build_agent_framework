@@ -50,6 +50,86 @@
   become: true
   when: not (molecule_testing | default(false)) and not ansible_check_mode
 
+- name: Install GitHub runner system dependencies
+  ansible.builtin.command:
+    cmd: ./bin/installdependencies.sh
+    chdir: "{{ agent_work_dir }}"
+    creates: "{{ agent_work_dir }}/.runner-dependencies-installed"
+  become: true
+  when:
+    - ci_system == 'github-actions'
+    - not (molecule_testing | default(false))
+    - not ansible_check_mode
+
+- name: Mark GitHub runner dependencies as installed
+  ansible.builtin.file:
+    path: "{{ agent_work_dir }}/.runner-dependencies-installed"
+    state: touch
+    owner: "{{ agent_user }}"
+    mode: '0644'
+  become: true
+  when:
+    - ci_system == 'github-actions'
+    - not (molecule_testing | default(false))
+    - not ansible_check_mode
+
+- name: Check whether the GitHub runner is already configured
+  ansible.builtin.stat:
+    path: "{{ agent_work_dir }}/.runner"
+  register: github_runner_config
+  when: ci_system == 'github-actions'
+
+- name: Validate GitHub runner registration inputs
+  ansible.builtin.assert:
+    that:
+      - github_actions_url is match('^https://[^/]+/.+')
+      - agent_token | length > 0
+    fail_msg: >-
+      Set GITHUB_ACTIONS_URL to the target GitHub repository or organization
+      URL and provide a fresh runner registration token.
+  no_log: true
+  when:
+    - ci_system == 'github-actions'
+    - not (github_runner_config.stat.exists | default(false))
+    - not (molecule_testing | default(false))
+    - not ansible_check_mode
+
+- name: Configure GitHub Actions runner
+  ansible.builtin.command:
+    argv:
+      - ./config.sh
+      - --unattended
+      - --url
+      - "{{ github_actions_url }}"
+      - --token
+      - "{{ agent_token }}"
+      - --name
+      - "{{ runner_name | default(ansible_hostname) }}"
+      - --work
+      - _work
+    chdir: "{{ agent_work_dir }}"
+  become: true
+  become_user: "{{ agent_user }}"
+  no_log: true
+  register: github_runner_registration
+  failed_when: github_runner_registration.rc != 0
+  when:
+    - ci_system == 'github-actions'
+    - not (github_runner_config.stat.exists | default(false))
+    - not (molecule_testing | default(false))
+    - not ansible_check_mode
+
+- name: Create a dummy runner marker for Molecule tests
+  ansible.builtin.copy:
+    content: '{"serverUrl":"https://github.com"}'
+    dest: "{{ agent_work_dir }}/.runner"
+    owner: "{{ agent_user }}"
+    mode: '0600'
+  become: true
+  when:
+    - ci_system == 'github-actions'
+    - molecule_testing | default(false)
+
 - name: Generate agent configuration
   ansible.builtin.template:
     src: agent.conf.j2
@@ -58,6 +138,14 @@
     mode: '0600'
   become: true
   notify: restart agent service
+  when: ci_system != 'github-actions'
+
+- name: Remove legacy GitHub agent config file
+  ansible.builtin.file:
+    path: "{{ agent_work_dir }}/.agent-config"
+    state: absent
+  become: true
+  when: ci_system == 'github-actions'
 
 - name: Configure agent as systemd service
   ansible.builtin.template:

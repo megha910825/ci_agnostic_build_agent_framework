@@ -82,20 +82,21 @@ python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 ansible-galaxy collection install -r ansible/requirements.yml
 
-# Build all Docker agent images
+  # Build the Docker agent images
 docker compose build
 
-# Provision an agent host  set ci_system to your target
-ansible-playbook ansible/playbook.yml \
-  -i your-host-ip, \
-  -e "ci_system=github-actions" \
-  -e "agent_token=YOUR_TOKEN"
+  # On an Ubuntu 24.04 host, run the bootstrap from this repository root.
+  # It prompts for the GitHub scope URL and a short-lived registration token.
+  sudo bash scripts/bootstrap.sh
 
 # Check it worked
-python3 scripts/health-check.py --ci github-actions
+  sudo python3 scripts/health-check.py --ci github-actions
 
 ```
-> Note: Full image builds run cleanly in GitHub Actions CI. Local builds on corporate networks may fail if SSL is intercepted  this does not affect images built in CI.
+  > Note: The bootstrap installs Docker, Ansible and the required collections,
+  > registers the GitHub runner, and creates its systemd service. Full image builds
+  > run cleanly in GitHub Actions CI. Local builds on corporate networks may fail
+  > if SSL is intercepted.
 
 ## Docker agent images
 
@@ -162,9 +163,9 @@ The agent-hardening role is a standalone role  it works on any Ubuntu host, not 
 - SSH password authentication disabled
 - fail2ban installed and enabled
 - UFW firewall  deny by default, SSH allowed
-- Agent work directory at 0750, config file at 0600
+- Agent work directory at 0750; the runner manages its registration credentials
 - Agent process runs as a dedicated non-root system user
-- Tokens passed at runtime via -e flags or CI secrets  nothing sensitive committed
+- Runner registration tokens are entered at runtime and are not committed
 
 ## Operational scripts
 
@@ -176,11 +177,11 @@ The agent-hardening role is a standalone role  it works on any Ubuntu host, not 
 
 
 ```bash
-# Bootstrap a fresh host
-CI_SYSTEM=github-actions AGENT_TOKEN=xxx bash scripts/bootstrap.sh
+# Bootstrap a fresh Ubuntu 24.04 host (prompts for runner URL and token)
+sudo bash scripts/bootstrap.sh
 
 # Check agent health
-python3 scripts/health-check.py --ci github-actions
+sudo python3 scripts/health-check.py --ci github-actions
 
 # Clean up everything
 bash scripts/cleanup.sh --all
