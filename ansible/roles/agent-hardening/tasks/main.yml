@@ -37,6 +37,7 @@
     mode: '0600'
   become: true
   ignore_errors: true
+  when: (ci_system | default('')) != 'github-actions'
 
 - name: Install fail2ban
   ansible.builtin.apt:

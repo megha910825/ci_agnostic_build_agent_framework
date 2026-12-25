@@ -6,6 +6,8 @@
 
   vars:
     ci_system: "{{ ci_system | default('github-actions') }}"
+    agent_token: "{{ lookup('ansible.builtin.env', 'AGENT_TOKEN') }}"
+    github_actions_url: "{{ lookup('ansible.builtin.env', 'GITHUB_ACTIONS_URL') }}"
 
   pre_tasks:
     - name: Update apt cache

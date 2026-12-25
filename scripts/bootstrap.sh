@@ -11,9 +11,11 @@ warn()  { printf '%b[WARN]%b %s\n' "$YELLOW" "$NC" "$1"; }
 error() { printf '%b[ERROR]%b %s\n' "$RED" "$NC" "$1" >&2; exit 1; }
 
 CI_SYSTEM="${CI_SYSTEM:-github-actions}"
-AGENT_VERSION="${AGENT_VERSION:-2.311.0}"
+AGENT_VERSION="${AGENT_VERSION:-2.339.1}"
 WORK_DIR="${WORK_DIR:-/opt/build-agent}"
 ANSIBLE_VENV="${ANSIBLE_VENV:-/opt/build-agent-ansible}"
+GITHUB_ACTIONS_URL="${GITHUB_ACTIONS_URL:-}"
+AGENT_TOKEN="${AGENT_TOKEN:-}"
 
 if [[ "${EUID}" -ne 0 ]]; then
     error "Run this script as root, for example with sudo."
@@ -43,6 +45,22 @@ log "Starting build agent bootstrap..."
 log "CI System  : ${CI_SYSTEM}"
 log "Version    : ${AGENT_VERSION}"
 log "Work Dir   : ${WORK_DIR}"
+
+if [[ "${CI_SYSTEM}" == "github-actions" && ! -f "${WORK_DIR}/.runner" ]]; then
+    if [[ -z "${GITHUB_ACTIONS_URL}" ]]; then
+        read -r -p "GitHub repository or organization URL: " GITHUB_ACTIONS_URL
+    fi
+    if [[ -z "${AGENT_TOKEN}" ]]; then
+        read -r -s -p "Short-lived GitHub runner registration token: " AGENT_TOKEN
+        printf '\n'
+    fi
+    if [[ -z "${GITHUB_ACTIONS_URL}" || -z "${AGENT_TOKEN}" ]]; then
+        error "A GitHub runner scope URL and registration token are required."
+    fi
+    export GITHUB_ACTIONS_URL AGENT_TOKEN
+elif [[ "${CI_SYSTEM}" == "github-actions" ]]; then
+    log "GitHub runner is already configured; no registration token is needed."
+fi
 
 DOCKER_LIST="/etc/apt/sources.list.d/docker.list"
 DOCKER_SOURCES="/etc/apt/sources.list.d/docker.sources"
@@ -82,12 +100,15 @@ fi
 
 export PATH="${ANSIBLE_VENV}/bin:${PATH}"
 
+log "Installing required Ansible collections..."
+ansible-galaxy collection install -r ansible/requirements.yml
+
 log "Running Ansible provisioner..."
 ansible-playbook ansible/playbook.yml \
     -i ansible/inventory/hosts.yml \
     -e "ci_system=${CI_SYSTEM}" \
     -e "agent_version=${AGENT_VERSION}" \
-    -e "work_dir=${WORK_DIR}" \
+    -e "agent_work_dir=${WORK_DIR}" \
     --connection=local \
     -v
 

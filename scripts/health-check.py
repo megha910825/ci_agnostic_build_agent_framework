@@ -44,15 +44,15 @@ def check_work_dir_exists() -> tuple[bool, str]:
 
 def check_config_exists() -> tuple[bool, str]:
     import os
-    exists = os.path.isfile("/opt/build-agent/.agent-config")
-    return exists, "Agent config exists" if exists else "Agent config missing"
+    exists = os.path.isfile("/opt/build-agent/.runner")
+    return exists, "Runner registration exists" if exists else "Runner is not registered"
 
 
 CHECKS = [
     HealthCheck("Agent Service",    check_service_running,  critical=True),
     HealthCheck("Docker Daemon",    check_docker_running,   critical=True),
     HealthCheck("Work Directory",   check_work_dir_exists,  critical=False),
-    HealthCheck("Agent Config",     check_config_exists,    critical=False),
+    HealthCheck("Runner Registration", check_config_exists, critical=True),
 ]
 
 

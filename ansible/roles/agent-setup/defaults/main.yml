@@ -6,7 +6,7 @@ ci_system: github-actions
 # Agent settings
 agent_user: build-agent
 agent_work_dir: /opt/build-agent
-agent_version: "2.311.0"
+agent_version: "2.339.1"
 
 # Docker settings
 docker_enabled: true
@@ -17,7 +17,7 @@ harden_agent: true
 agent_readonly_fs: false
 
 # CI system URLs — override agent_token at runtime
-github_actions_url: "https://github.com"
+github_actions_url: ""
 azure_devops_url: "https://dev.azure.com/your-org"
 teamcity_server_url: "http://your-teamcity-server:8111"
 agent_pool_name: "Default"
